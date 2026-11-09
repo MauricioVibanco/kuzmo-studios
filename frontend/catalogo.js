@@ -1,6 +1,7 @@
 // ====== frontend/catalogo.js ======
 
-const API_URL = 'http://localhost:5000/api/productos';
+//const API_URL = 'http://localhost:5000/api/productos';
+const API_URL = 'https://kuzmo-backend.onrender.com/api/productos';
 let productosGlobales = [];
 
 document.addEventListener('DOMContentLoaded', () => {

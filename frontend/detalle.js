@@ -1,4 +1,5 @@
-const API_URL = 'http://localhost:5000/api/productos';
+//const API_URL = 'http://localhost:5000/api/productos';
+const API_URL = 'https://kuzmo-backend.onrender.com/api/productos';
 
 let productoActual = null;
 let colorSeleccionado = '';

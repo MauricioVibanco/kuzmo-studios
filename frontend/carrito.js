@@ -232,7 +232,8 @@ async function confirmarYEnviarPedido() {
     };
 
     try {
-        const res = await fetch('http://localhost:5000/api/ordenes', {
+        //const res = await fetch('http://localhost:5000/api/ordenes', 
+        const res = await fetch('https://kuzmo-backend.onrender.com/api/ordenes',{
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(nuevaOrden)

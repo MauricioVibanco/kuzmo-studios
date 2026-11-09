@@ -1,6 +1,8 @@
 // ====== frontend/admin.js ======
-const API_URL = 'http://localhost:5000/api/productos';
-const API_ORDENES_URL = 'http://localhost:5000/api/ordenes';
+//const API_URL = 'http://localhost:5000/api/productos';
+//const API_ORDENES_URL = 'http://localhost:5000/api/ordenes';
+const API_URL = 'https://kuzmo-backend.onrender.com/api/productos';
+const API_ORDENES_URL = 'https://kuzmo-backend.onrender.com/api/ordenes';
 
 // Elementos del DOM
 const formProducto = document.getElementById('form-producto');

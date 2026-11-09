@@ -9,6 +9,7 @@ const storage = multer.diskStorage({
     destination: function (req, file, cb) {
         cb(null, 'uploads/'); // Carpeta donde se guardan los archivos
     },
+
     filename: function (req, file, cb) {
         // Le da un nombre único usando la fecha actual para evitar que se pisen fotos con el mismo nombre
         cb(null, Date.now() + path.extname(file.originalname)); 
