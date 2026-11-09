@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle del Producto - KUZMO</title>
+    <link rel="icon" type="image/png" href="logo kuzmo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandDark: '#0f0f12',
+                        brandCard: '#18181c'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#120914] text-white min-h-screen flex flex-col font-sans">
+
+    <!-- Navegación simple con Glow en el botón "Volver" -->
+    <header class="p-6 border-b border-white/10 flex justify-between items-center">
+        <a href="index.html" class="text-xs uppercase text-purple-300 hover:text-white font-bold transition bg-purple-600/10 hover:bg-purple-600/20 px-4 py-2 rounded-xl border border-purple-500/30 shadow-[0_0_15px_rgba(168,85,247,0.2)] hover:shadow-[0_0_25px_rgba(168,85,247,0.4)]">
+             Volver a la tienda
+        </a>
+              <a href="index.html"
+        class="flex items-center cursor-pointer group h-10 md:h-10">
+
+            <img
+                src="logo kuzmo.png"
+                alt="Kuzmo Studios"
+                class="h-16 md:h-20 w-auto max-w-none object-contain
+                    scale-100
+                    transition-all duration-300
+                    drop-shadow-[0_0_12px_rgba(224,176,255,0.6)]
+                    group-hover:drop-shadow-[0_0_18px_rgba(224,176,255,0.9)]"
+            >
+
+        </a>
+    </header>
+
+    <!-- Detalle del Producto -->
+    <main class="max-w-5xl mx-auto p-6 my-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+        
+        <!-- CONTENEDOR DE IMÁGENES / GALERÍA CON GLOW GRANDE Y VISIBLE -->
+        <div class="relative flex flex-col gap-4 items-center w-full max-w-xs mx-auto py-8">
+            
+            <!-- EFECTO GLOW DE FONDO AMPLIADO -->
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none -z-10">
+                <div class="w-96 h-96 bg-purple-600/40 rounded-full blur-[90px] animate-pulse"></div>
+            </div>
+
+            <!-- Imagen Principal Grande con efecto de marco -->
+            <div class="relative w-full aspect-[3/4] bg-neutral-900/90 rounded-2xl overflow-hidden border border-purple-500/30 shadow-[0_0_30px_rgba(168,85,247,0.25)] flex items-center justify-center backdrop-blur-sm cursor-zoom-in" onclick="abrirLightbox(this.querySelector('img').src)">
+                <img id="producto-imagen-principal" src="" alt="Producto" class="w-full h-full object-cover transition-all duration-300">
+            </div>
+
+            <!-- MODAL LIGHTBOX PARA AMPLIAR IMAGEN -->
+            <div id="lightbox-modal" class="fixed inset-0 z-50 bg-black/90 flex items-center justify-center hidden opacity-0 transition-opacity duration-300 backdrop-blur-md">
+                <!-- Botón Cerrar -->
+                <button id="lightbox-cerrar" class="absolute top-6 right-6 text-white text-xl font-bold bg-white/10 hover:bg-white/20 w-10 h-10 rounded-full flex items-center justify-center transition focus:outline-none">✕</button>
+                
+                <!-- Imagen Ampliada -->
+                <img id="lightbox-img" src="" alt="Imagen ampliada" class="max-w-[92vw] max-h-[92vh] object-contain rounded-2xl shadow-2xl scale-95 transition-transform duration-300">
+            </div>
+
+            <!-- Galería de Miniaturas -->
+            <div id="galeria-miniaturas" class="flex gap-3 overflow-x-auto py-2 w-full justify-center">
+                <!-- Las miniaturas se cargarán acá desde JavaScript -->
+            </div>
+        </div>
+
+        <!-- Información del Producto -->
+        <div class="space-y-6">
+            <div>
+                <h1 id="producto-nombre" class="text-3xl font-black uppercase text-white tracking-wider">Cargando...</h1>
+                <p id="producto-precio" class="text-2xl font-bold text-purple-400 mt-2">$0</p>
+            </div>
+
+            <!-- Descripción y Características -->
+            <div>
+                <h3 class="text-xs font-bold uppercase text-gray-400 tracking-wider mb-2">Descripción y Características</h3>
+                <p id="producto-descripcion" class="text-gray-300 text-sm leading-relaxed">Cargando detalles...</p>
+            </div>
+
+            <!-- Selección de Colores (Con efecto glow sutil en contenedor o botones generados por JS) -->
+            <div>
+                <h3 class="text-xs font-bold uppercase text-gray-400 tracking-wider mb-2">Colores Disponibles</h3>
+                <div id="contenedor-colores" class="flex flex-wrap gap-2">
+                    <!-- Inyectados por JS -->
+                </div>
+            </div>
+
+            <!-- Selección de Talles (Con estilo y enfoque glow) -->
+            <div>
+                <h3 class="text-xs font-bold uppercase text-gray-400 tracking-wider mb-2">Seleccionar Talle</h3>
+                <div id="contenedor-talles" class="flex flex-wrap gap-2">
+                    <!-- Inyectados por JS -->
+                </div>
+            </div>
+
+            <!-- Botón Agregar al Carrito con Efecto Glow Violeta Potente -->
+            <button id="btn-agregar" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 rounded-xl text-xs uppercase tracking-widest transition shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:shadow-[0_0_30px_rgba(168,85,247,0.7)] border border-purple-400/40">
+                Agregar al Carrito
+            </button>
+        </div>
+    </main>
+    
+    <!-- Script para inyectar los estilos glow dinámicos a los botones de colores y talles cuando se creen -->
+    <script>
+        // Observer para asegurar que los selectores de colores y talles tengan el efecto glow al crearse
+        const observer = new MutationObserver(() => {
+            const opciones = document.querySelectorAll('#contenedor-colores button, #contenedor-talles button, #contenedor-colores label, #contenedor-talles label');
+            opciones.forEach(el => {
+                if (!el.classList.contains('glow-aplicado')) {
+                    el.classList.add('glow-aplicado', 'transition-all', 'duration-200', 'border', 'border-white/10', 'hover:border-purple-500', 'hover:shadow-[0_0_15px_rgba(168,85,247,0.3)]');
+                }
+            });
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    </script>
+
+    <!-- Cargar JS del Detalle -->
+    <script src="carrito.js"></script>
+    <script src="detalle.js"></script>
+
+</body>
+</html>

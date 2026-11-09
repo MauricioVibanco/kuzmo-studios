@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin | Kuzmo Studios</title>
+    <link rel="icon" type="image/png" href="logo kuzmo.png">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para el Gráfico de Barras -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandPrimary: '#614A8F',
+                        brandDark: '#362F57',
+                        brandBackground: '#282343'
+                    },
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+</head>
+<body class="bg-brandBackground text-white antialiased font-sans min-h-screen flex flex-col md:flex-row relative">
+
+    <!-- MODAL DE ACCESO AL PANEL DE ADMINISTRACIÓN (Tapa todo con z-[100]) -->
+    <div id="modal-login" class="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center backdrop-blur-md">
+        <div class="bg-brandDark/90 border border-white/10 p-8 rounded-2xl w-full max-w-md space-y-6 shadow-2xl">
+            <div class="text-center space-y-2">
+                <h2 class="text-xl font-black uppercase tracking-widest text-white">Kuzmo <span class="text-purple-400">Admin</span></h2>
+                <p class="text-xs text-gray-400">Ingresá tus credenciales para gestionar la tienda</p>
+            </div>
+
+            <form id="form-login" onsubmit="event.preventDefault(); iniciarSesionAdmin();" class="space-y-4">
+                <div class="space-y-1">
+                    <label class="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Usuario</label>
+                    <input type="text" id="usuario-admin" required class="w-full bg-black/40 border border-white/20 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-purple-500 transition">
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Contraseña</label>
+                    <input type="password" id="password-admin" required class="w-full bg-black/40 border border-white/20 rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-purple-500 transition">
+                </div>
+
+                <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3.5 rounded-xl text-xs uppercase tracking-widest transition shadow-lg">
+                    Ingresar al Panel
+                </button>
+            </form>
+
+            <div class="pt-2 border-t border-white/10 text-center">
+                <a href="index.html" class="inline-flex items-center justify-center w-full bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white font-semibold py-3 rounded-xl text-xs uppercase tracking-wider transition border border-white/10">
+                    ← Volver a la Tienda
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER PARA MÓVILES (Menú desplegable) -->
+    <header class="md:hidden bg-brandDark/90 border-b border-white/10 p-4 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md">
+        <a href="index.html" class="flex items-center">
+            <img src="logo kuzmo.png" alt="Kuzmo Studios" class="h-10 w-auto object-contain drop-shadow-[0_0_12px_rgba(224,176,255,0.7)]">
+        </a>
+        <button id="btn-toggle-menu" onclick="toggleMenuMovil()" class="p-2 rounded-xl bg-purple-600/20 border border-purple-500/40 text-purple-300 hover:text-white focus:outline-none">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+        </button>
+    </header>
+
+    <!-- OVERLAY DE FONDO PARA MÓVIL -->
+    <div id="overlay-movil" onclick="toggleMenuMovil()" class="fixed inset-0 bg-black/80 z-40 hidden md:hidden transition-opacity"></div>
+
+    <!-- 1. MENÚ LATERAL (SIDEBAR DESKTOP Y DESPLEGABLE MÓVIL) -->
+    <aside id="sidebar-admin" class="fixed md:static inset-y-0 left-0 z-30 w-64 bg-brandDark/95 md:bg-black/30 border-r border-white/10 flex flex-col justify-between transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out min-h-screen">
+        <div>
+            <!-- Header del Sidebar (Logo) -->
+            <div class="h-20 border-b border-white/10 flex items-center justify-between px-6 relative overflow-visible">
+                <a href="index.html" class="flex items-center justify-center cursor-pointer group w-full">
+                    <img src="logo kuzmo.png" 
+                         alt="Kuzmo Studios" 
+                         class="h-16 max-w-[200px] object-contain transition-all duration-300 drop-shadow-[0_0_15px_rgba(224,176,255,0.7)] group-hover:drop-shadow-[0_0_22px_rgba(224,176,255,1)]">
+                </a>
+                <button onclick="toggleMenuMovil()" class="md:hidden text-gray-400 hover:text-white text-xl p-1">✕</button>
+            </div>
+            
+            <!-- Enlaces de navegación del menú lateral -->
+            <nav class="p-4 space-y-3">
+                <button onclick="cambiarPestana('ventas')" id="btn-ventas" class="w-full flex items-center space-x-3 px-4 py-3 text-xs font-bold uppercase tracking-wider rounded-xl bg-purple-600/30 text-white border border-purple-500/50 shadow-[0_0_15px_rgba(168,85,247,0.4)] transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 14.25v2.25m3-4.5v4.5m3-6.75v6.75m3-9v9M6 20.25h12A2.25 2.25 0 0 0 20.25 18V6A2.25 2.25 0 0 0 18 3.75H6A2.25 2.25 0 0 0 3.75 6v12A2.25 2.25 0 0 0 6 20.25Z" /></svg>
+                    <span>Métricas y Ventas</span>
+                </button>
+
+                <button onclick="cambiarPestana('productos')" id="btn-productos" class="w-full flex items-center space-x-3 px-4 py-3 text-xs font-bold uppercase tracking-wider rounded-xl bg-purple-600/10 hover:bg-purple-600/20 text-gray-300 hover:text-white border border-purple-500/20 hover:border-purple-500/40 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" /></svg>
+                    <span>Editar Productos</span>
+                </button>
+
+                <button onclick="cambiarPestana('ordenes')" id="btn-ordenes" class="w-full flex items-center space-x-3 px-4 py-3 text-xs font-bold uppercase tracking-wider rounded-xl bg-purple-600/10 hover:bg-purple-600/20 text-gray-300 hover:text-white border border-purple-500/20 hover:border-purple-500/40 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" /></svg>
+                    <span>Ver Pedidos</span>
+                </button>
+            </nav>
+        </div>
+        
+        <!-- Salida -->
+        <div class="flex flex-col items-center justify-center gap-3 w-full p-4 border-t border-white/10">
+            <a href="index.html" class="w-full bg-purple-600/20 hover:bg-purple-600/30 text-white px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition border border-purple-500/40 shadow-[0_0_15px_rgba(168,85,247,0.3)] hover:shadow-[0_0_25px_rgba(168,85,247,0.6)] text-center">
+                Ir a la tienda
+            </a>
+
+            <button type="button" onclick="cerrarSesionAdmin()" class="w-full bg-red-600/20 hover:bg-red-600/30 text-red-300 hover:text-white px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition border border-red-500/40 shadow-[0_0_15px_rgba(239,68,68,0.3)] hover:shadow-[0_0_25px_rgba(239,68,68,0.6)] text-center">
+                Cerrar Sesión
+            </button>
+        </div>
+    </aside>
+
+    <!-- 2. CONTENIDO PRINCIPAL DEL DASHBOARD -->
+    <main class="flex-1 p-4 md:p-8 overflow-y-auto max-h-screen">
+        
+        <!-- PESTAÑA A: MÉTRICAS Y GRÁFICO DE BARRAS -->
+        <div id="seccion-ventas" class="space-y-6 block">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-black uppercase tracking-wider text-purple-200">Panel de Control Financiero</h1>
+                    <p class="text-xs text-gray-400 mt-1">Resumen en tiempo real de las ventas y el rendimiento de la tienda.</p>
+                </div>
+                
+                <!-- Botón de Exportar en Verde Neón -->
+                <button onclick="window.exportarExcel()" class="bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 hover:text-white px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 flex items-center space-x-2 border border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.4)] hover:shadow-[0_0_25px_rgba(16,185,129,0.7)]">
+                    <span>📊 Exportar Historial a Excel</span>
+                </button>
+            </div>
+            
+            <!-- Tarjetas de Métricas -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Total Generado en Verde Neón -->
+                <div class="relative bg-gradient-to-br from-brandDark to-neutral-900 p-6 rounded-2xl border border-white/10 shadow-xl overflow-hidden group hover:border-emerald-500/40 transition-all duration-300">
+                    <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all"></div>
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">Total Generado (Pesos)</p>
+                        <span class="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl text-sm border border-emerald-500/20">💵</span>
+                    </div>
+                    <h3 class="text-4xl font-black mt-4 text-emerald-400 tracking-tight" id="total-dinero">$0</h3>
+                    <p class="text-[11px] text-gray-500 mt-2">Calculado dinámicamente de órdenes completadas</p>
+                </div>
+
+                <!-- Pedidos Recibidos en Púrpura -->
+                <div class="relative bg-gradient-to-br from-brandDark to-neutral-900 p-6 rounded-2xl border border-white/10 shadow-xl overflow-hidden group hover:border-purple-500/40 transition-all duration-300">
+                    <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all"></div>
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">Pedidos Recibidos</p>
+                        <span class="p-2 bg-purple-500/10 text-purple-300 rounded-xl text-sm border border-purple-500/20">📦</span>
+                    </div>
+                    <h3 class="text-4xl font-black mt-4 text-purple-300 tracking-tight" id="cantidad-ordenes">0</h3>
+                    <p class="text-[11px] text-gray-500 mt-2">Órdenes totales registradas en la base de datos</p>
+                </div>
+            </div>
+
+            <!-- Gráfico de Ventas Dinámico -->
+            <div class="bg-brandDark/80 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-xl space-y-4">
+                <div class="flex justify-between items-center border-b border-white/10 pb-4">
+                    <h3 class="text-xs font-bold uppercase tracking-widest text-purple-200">Rendimiento de Ventas por Mes</h3>
+                    <span class="text-[10px] bg-purple-500/20 text-purple-300 px-2.5 py-1 rounded-full border border-purple-500/30 uppercase tracking-wider font-semibold">Actualizado en vivo</span>
+                </div>
+                
+                <div id="grafico-ventas-meses" class="flex items-end justify-center gap-12 md:gap-20 h-80 pt-10">
+                    <!-- Las barras se generan automáticamente aquí -->
+                </div>
+            </div>
+        </div>
+
+        <!-- PESTAÑA B: EDITAR Y AGREGAR PRODUCTOS -->
+        <div id="seccion-productos" class="space-y-6 hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-black uppercase tracking-wider text-purple-200" id="admin-titulo-accion">Formulario de Producto</h1>
+                <button type="button" onclick="resetearFormulario()" class="text-xs bg-white/10 hover:bg-white/20 border border-white/10 px-4 py-2 rounded uppercase tracking-widest transition">Cancelar / Limpiar</button>
+            </div>
+            
+            <form id="form-producto" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-black/10 p-6 rounded-xl border border-white/10 space-y-4">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-purple-300">Detalles del producto</h3>
+                        
+                        <div>
+                            <label class="block text-gray-400 text-xs uppercase mb-1">Nombre de la Prenda</label>
+                            <input type="text" id="nombre" required class="w-full bg-brandDark border border-white/20 rounded p-3 text-sm text-white focus:outline-none focus:border-purple-500">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-gray-400 text-xs uppercase mb-1">Precio ($)</label>
+                                <input type="number" id="precio" required class="w-full bg-brandDark border border-white/20 rounded p-3 text-sm text-white focus:outline-none focus:border-purple-500">
+                            </div>
+                            <div>
+                                <label class="block text-gray-400 text-xs uppercase mb-1">Categoría</label>
+                                <select id="categoria" class="w-full bg-brandDark border border-white/20 rounded p-3 text-sm text-white focus:outline-none focus:border-purple-500">
+                                    <option value="Remeras">Remeras</option>
+                                    <option value="Hoodies">Hoodies</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-400 text-xs uppercase mb-1">Descripción del Producto</label>
+                            <textarea id="descripcion" rows="3" required class="w-full bg-brandDark border border-white/20 rounded p-3 text-sm text-white focus:outline-none focus:border-purple-500"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs uppercase text-gray-400 mb-2 font-bold">Colores Disponibles</label>
+                            <div class="flex items-center space-x-2 mb-3">
+                                <input type="color" id="colorPicker" value="#facc15" class="w-9 h-9 rounded cursor-pointer border border-white/20 bg-brandDark p-0.5">
+                                <input type="text" id="inputNombreColor" placeholder="Ej. Amarillo, Rojo..." class="bg-brandDark border border-white/20 rounded p-2 text-xs text-white focus:outline-none focus:border-purple-500 flex-1">
+                                <button type="button" onclick="agregarColorTag()" class="bg-purple-600/30 hover:bg-purple-600/50 text-white text-xs px-4 py-2.5 rounded-xl font-bold uppercase border border-purple-500/40 transition">
+                                    + Agregar
+                                </button>
+                            </div>
+                            <div id="contenedor-colores-tags" class="flex flex-wrap gap-2 min-h-[32px] p-2 bg-brandDark/30 rounded border border-white/10"></div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs uppercase text-gray-400 mb-2 font-bold">Talles Disponibles</label>
+                            <div class="flex flex-wrap gap-3">
+                                <label class="flex items-center space-x-1.5 text-xs text-white cursor-pointer"><input type="checkbox" name="talles" value="S" class="rounded bg-brandDark border-white/20 text-purple-600 focus:ring-0"><span>S</span></label>
+                                <label class="flex items-center space-x-1.5 text-xs text-white cursor-pointer"><input type="checkbox" name="talles" value="M" class="rounded bg-brandDark border-white/20 text-purple-600 focus:ring-0"><span>M</span></label>
+                                <label class="flex items-center space-x-1.5 text-xs text-white cursor-pointer"><input type="checkbox" name="talles" value="L" class="rounded bg-brandDark border-white/20 text-purple-600 focus:ring-0"><span>L</span></label>
+                                <label class="flex items-center space-x-1.5 text-xs text-white cursor-pointer"><input type="checkbox" name="talles" value="XL" class="rounded bg-brandDark border-white/20 text-purple-600 focus:ring-0"><span>XL</span></label>
+                                <label class="inline-flex items-center space-x-2"><input type="checkbox" name="talles" value="XXL" class="rounded text-purple-600 bg-brandDark border-white/20"><span class="text-xs text-white font-bold">XXL</span></label>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center space-x-2 pt-2">
+                            <input type="checkbox" id="esDestacado" class="w-4 h-4 rounded bg-brandDark border-white/20 text-purple-600 cursor-pointer">
+                            <label for="esDestacado" class="text-xs uppercase tracking-wider text-gray-300 cursor-pointer">Mostrar en Home (Destacado)</label>
+                        </div>
+                    </div>
+
+                    <div class="bg-black/10 p-6 rounded-xl border border-white/10">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">Existencias Actuales en Base de Datos</h3>
+                        <div id="lista-admin-productos" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-h-[350px] overflow-y-auto pr-2"></div>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="bg-black/10 p-6 rounded-xl border border-white/10 space-y-4">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-purple-300">Imágenes del producto (Máx. 5)</h3>
+                        <div class="space-y-3">
+                            <div class="border-2 border-dashed border-white/20 rounded-lg p-4 text-center hover:border-purple-500 transition relative bg-brandDark/40 cursor-pointer">
+                                <input type="file" id="imagenFile" name="imagenes" multiple accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20">
+                                <div id="upload-placeholder" class="space-y-1 pointer-events-none">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 mx-auto text-gray-400"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>
+                                    <p class="text-xs font-medium text-purple-200">Hacé clic para agregar más imágenes</p>
+                                </div>
+                            </div>
+                            <div id="preview-container-multi" class="flex gap-2 flex-wrap justify-center pt-2"></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-submit-form" class="w-full bg-purple-600/30 hover:bg-purple-600/50 text-white font-bold py-4 rounded-xl text-xs uppercase tracking-widest transition-all border border-purple-500/40 shadow-[0_0_15px_rgba(168,85,247,0.3)] hover:shadow-[0_0_25px_rgba(168,85,247,0.6)]">
+                        Guardar Producto
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- PESTAÑA C: VER PEDIDOS / ÓRDENES -->
+        <div id="seccion-ordenes" class="space-y-6 hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-2xl font-black uppercase tracking-wider text-purple-200">Gestión de Pedidos</h1>
+                    <p class="text-xs text-gray-400">Órdenes recibidas y estado de los envíos</p>
+                </div>
+                <button onclick="obtenerOrdenesAdmin()" class="bg-purple-600/30 hover:bg-purple-600/50 text-white px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition border border-purple-500/40 shadow-[0_0_15px_rgba(168,85,247,0.3)] flex items-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>
+                    <span>Actualizar Lista</span>
+                </button>
+            </div>
+
+            <div id="lista-admin-ordenes" class="space-y-4"></div>
+        </div>
+
+    </main>
+
+    <!-- Script de Control de Pestañas e Inyecciones -->
+    <script>
+        function iniciarSesionAdmin() {
+            // Oculta el modal de login
+            const modal = document.getElementById('modal-login');
+            if (modal) modal.classList.add('hidden');
+            localStorage.setItem('kuzmoAdminSesion', 'activa');
+        }
+
+        function cerrarSesionAdmin() {
+            // Elimina la sesión y vuelve a mostrar el modal de login limpiando campos
+            localStorage.removeItem('kuzmoAdminSesion');
+            document.getElementById('usuario-admin').value = '';
+            document.getElementById('password-admin').value = '';
+            
+            const modal = document.getElementById('modal-login');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const sesion = localStorage.getItem('kuzmoAdminSesion');
+            const modal = document.getElementById('modal-login');
+            if (sesion === 'activa' && modal) {
+                modal.classList.add('hidden');
+            }
+        });
+
+        function toggleMenuMovil() {
+            const sidebar = document.getElementById('sidebar-admin');
+            const overlay = document.getElementById('overlay-movil');
+            
+            const estaAbierto = !sidebar.classList.contains('-translate-x-full');
+            
+            if (estaAbierto) {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            } else {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            }
+        }
+
+        function cambiarPestana(pestana) {
+            document.getElementById('seccion-ventas').className = 'space-y-6 hidden';
+            document.getElementById('seccion-productos').className = 'space-y-6 hidden';
+            document.getElementById('seccion-ordenes').className = 'space-y-6 hidden';
+            
+            const btnVentas = document.getElementById('btn-ventas');
+            const btnProductos = document.getElementById('btn-productos');
+            const btnOrdenes = document.getElementById('btn-ordenes');
+
+            const inactiveClass = "w-full flex items-center space-x-3 px-4 py-3 text-xs font-bold uppercase tracking-wider rounded-xl bg-purple-600/10 hover:bg-purple-600/20 text-gray-300 hover:text-white border border-purple-500/20 hover:border-purple-500/40 transition";
+            const activeClass = "w-full flex items-center space-x-3 px-4 py-3 text-xs font-bold uppercase tracking-wider rounded-xl bg-purple-600/30 text-white border border-purple-500/50 shadow-[0_0_15px_rgba(168,85,247,0.4)] transition";
+
+            btnVentas.className = inactiveClass;
+            btnProductos.className = inactiveClass;
+            btnOrdenes.className = inactiveClass;
+
+            if(pestana === 'ventas') {
+                document.getElementById('seccion-ventas').className = 'space-y-6 block';
+                btnVentas.className = activeClass;
+            } else if(pestana === 'productos') {
+                document.getElementById('seccion-productos').className = 'space-y-6 block';
+                btnProductos.className = activeClass;
+            } else if(pestana === 'ordenes') {
+                document.getElementById('seccion-ordenes').className = 'space-y-6 block';
+                btnOrdenes.className = activeClass;
+                
+                if (typeof obtenerOrdenesAdmin === 'function') {
+                    obtenerOrdenesAdmin();
+                }
+            }
+
+            // Cerrar el menú desplegable en pantallas pequeñas al seleccionar pestaña
+            if (window.innerWidth < 768) {
+                const sidebar = document.getElementById('sidebar-admin');
+                const overlay = document.getElementById('overlay-movil');
+                if (sidebar && !sidebar.classList.contains('-translate-x-full')) {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                }
+            }
+        }
+    </script>
+    <script src="admin.js"></script>
+</body>
+</html>

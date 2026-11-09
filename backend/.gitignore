@@ -1,0 +1,8 @@
+# Node_modules (dependencias que se descargan solas con npm install)
+node_modules/
+
+# Archivos de configuración secreta
+.env
+
+# Logs de errores
+npm-debug.log*
