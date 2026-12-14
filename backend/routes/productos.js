@@ -1,22 +1,36 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const path = require('path');
+const ImageKit = require('@imagekit/nodejs');
+const { toFile } = ImageKit;
 const Producto = require('../models/Producto');
 
-// Configuración de almacenamiento de Multer
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, 'uploads/'); // Carpeta donde se guardan los archivos
-    },
-
-    filename: function (req, file, cb) {
-        // Le da un nombre único usando la fecha actual para evitar que se pisen fotos con el mismo nombre
-        cb(null, Date.now() + path.extname(file.originalname)); 
-    }
+// Inicializa el cliente con tu Private Key (y opcionalmente URL endpoint)
+const imagekit = new ImageKit({
+    privateKey: process.env.IMAGEKIT_PRIVATE_KEY,
+    // Si querés generar URLs luego podés usar imagekit.helper.buildSrc({ urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT, ... })
 });
 
-const upload = multer({ storage: storage });
+// Guardar archivos en memoria (evita el sistema de archivos efímero de Render)
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024 } // Máx. 5 MB por archivo
+});
+
+async function subirImagenAImageKit(file, folder = '/kuzmo-studios/productos') {
+    const archivoConvertido = await toFile(file.buffer, file.originalname);
+    const respuesta = await imagekit.files.upload({
+        file: archivoConvertido,
+        fileName: file.originalname,
+        folder
+    });
+    return respuesta.url;
+}
+
+async function subirMultiplesImagenes(files = []) {
+    if (!files || files.length === 0) return [];
+    return Promise.all(files.map(file => subirImagenAImageKit(file)));
+}
 
 // Helper para procesar arrays de colores/talles recibidos de FormData
 function procesarCampoArray(valor) {
@@ -27,7 +41,7 @@ function procesarCampoArray(valor) {
             const parseado = JSON.parse(valor);
             return Array.isArray(parseado) ? parseado : [parseado];
         } catch (e) {
-            return valor.split(',').map(s => s.trim());
+            return valor.split(',').map(s => s.trim()).filter(Boolean);
         }
     }
     return [];
@@ -64,12 +78,10 @@ router.get('/:id', async (req, res) => {
 router.post('/', upload.array('imagenes', 5), async (req, res) => {
     try {
         const { nombre, descripcion, precio, categoria, esDestacado, colores, talles } = req.body;
-        
-        // Process arrays for colors and sizes
+
         const listaColores = procesarCampoArray(colores);
         const listaTalles = procesarCampoArray(talles);
 
-        // VALIDACIÓN: Verificar que se hayan enviado al menos un color y un talle
         if (listaColores.length === 0) {
             return res.status(400).json({ message: 'Debes ingresar al menos un color para el producto.' });
         }
@@ -77,16 +89,15 @@ router.post('/', upload.array('imagenes', 5), async (req, res) => {
             return res.status(400).json({ message: 'Debes seleccionar al menos un talle para el producto.' });
         }
 
-        // Si subieron archivos, armamos el arreglo con las URLs públicas
-        const urlsImagenes = req.files ? req.files.map(file => `http://localhost:5000/uploads/${file.filename}`) : [];
+        const urlsImagenes = await subirMultiplesImagenes(req.files);
 
-        const nuevoProducto = new Producto({ 
-            nombre, 
-            descripcion, 
-            precio: Number(precio), 
+        const nuevoProducto = new Producto({
+            nombre,
+            descripcion,
+            precio: Number(precio),
             imagenes: urlsImagenes,
-            imagen: urlsImagenes[0] || '', // Dejamos la primera como principal para compatibilidad
-            categoria, 
+            imagen: urlsImagenes[0] || '',
+            categoria,
             colores: listaColores,
             talles: listaTalles,
             esDestacado: esDestacado === 'true' || esDestacado === true
@@ -110,27 +121,27 @@ router.put('/:id', upload.array('imagenes', 5), async (req, res) => {
         }
 
         const datosActualizados = { ...req.body };
-        
-        // 1. Obtener las imágenes existentes que el usuario decidió conservar
+
         let imagenesConservadas = [];
         if (req.body.imagenesExistentes) {
             try {
-                imagenesConservadas = JSON.parse(req.body.imagenesExistentes);
+                const parseadas = JSON.parse(req.body.imagenesExistentes);
+                if (Array.isArray(parseadas)) {
+                    imagenesConservadas = parseadas.filter(url =>
+                        productoAnterior.imagenes.includes(url) || url === productoAnterior.imagen
+                    );
+                }
             } catch (e) {
                 imagenesConservadas = [];
             }
         }
 
-        // 2. Procesar las nuevas imágenes subidas (si las hay)
-        const nuevasImgsUrls = req.files ? req.files.map(file => `http://localhost:5000/uploads/${file.filename}`) : [];
-
-        // 3. Combinar las que se quedaron con las nuevas
+        const nuevasImgsUrls = await subirMultiplesImagenes(req.files);
         const totalImagenes = [...imagenesConservadas, ...nuevasImgsUrls];
-        
-        datosActualizados.imagenes = totalImagenes;
-        datosActualizados.imagen = totalImagenes[0] || ''; // La primera como principal
 
-        // Parsear arreglos de colores y talles
+        datosActualizados.imagenes = totalImagenes;
+        datosActualizados.imagen = totalImagenes[0] || '';
+
         if (datosActualizados.colores) {
             datosActualizados.colores = procesarCampoArray(datosActualizados.colores);
         }
@@ -138,14 +149,13 @@ router.put('/:id', upload.array('imagenes', 5), async (req, res) => {
             datosActualizados.talles = procesarCampoArray(datosActualizados.talles);
         }
 
-        // Convertir el string del checkbox a booleano real
         if (datosActualizados.esDestacado !== undefined) {
             datosActualizados.esDestacado = datosActualizados.esDestacado === 'true' || datosActualizados.esDestacado === true;
         }
 
         const productoActualizado = await Producto.findByIdAndUpdate(
-            req.params.id, 
-            datosActualizados, 
+            req.params.id,
+            datosActualizados,
             { new: true }
         );
 
